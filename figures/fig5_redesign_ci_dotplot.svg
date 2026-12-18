@@ -2109,19 +2109,20 @@ L 587.042669 52.624324
    </g>
    <g id="text_139">
     <g id="patch_7">
-     <path d="M 481.479896 677.848961 
-L 686.45149 677.848961 
-Q 689.46149 677.848961 689.46149 674.838961 
-L 689.46149 666.23829 
-Q 689.46149 663.22829 686.45149 663.22829 
-L 481.479896 663.22829 
-Q 478.469896 663.22829 478.469896 666.23829 
-L 478.469896 674.838961 
-Q 478.469896 677.848961 481.479896 677.848961 
+     <path d="M 481.479896 683.870977 
+L 581.468334 683.870977 
+Q 584.478334 683.870977 584.478334 680.860977 
+L 584.478334 660.216274 
+Q 584.478334 657.206274 581.468334 657.206274 
+L 481.479896 657.206274 
+Q 478.469896 657.206274 478.469896 660.216274 
+L 478.469896 680.860977 
+Q 478.469896 683.870977 481.479896 683.870977 
 z
 " style="fill: #f7f7f7; stroke: #dddddd; stroke-linejoin: miter"/>
     </g>
-    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #555555" x="481.479896" y="672.772946" transform="rotate(-0 481.479896 672.772946)">Median 95% CI width://n13.5 percentage points</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #555555" transform="translate(481.479896 667.61177)">Median 95% CI width:</text>
+    <text style="font-size: 8.6px; font-family: 'DejaVu Sans'; fill: #555555" transform="translate(481.479896 677.934122)">13.5 percentage points</text>
    </g>
    <g id="text_140">
     <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans'" transform="translate(200.736 17.519297)">District food-insecurity shares with 95% confidence intervals, PSLM 2019–20</text>

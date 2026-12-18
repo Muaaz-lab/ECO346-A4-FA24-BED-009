@@ -477,7 +477,7 @@ ax.annotate(f"Awaran: {aw.wshare:.1f}% on {int(aw.n_resp)} responding households
             arrowprops=dict(arrowstyle="->", color="#555555", lw=1.0,
                             connectionstyle="arc3,rad=0.25"))
 # note on precision in the empty right-hand space
-ax.text(44, 64, "Median 95% CI width://n" + f"{med_w:.1f} percentage points",
+ax.text(44, 64, "Median 95% CI width:\n" + f"{med_w:.1f} percentage points",
         fontsize=8.6, color="#555555", va="center",
         bbox=dict(boxstyle="round,pad=0.35", fc="#f7f7f7", ec="#dddddd"))
 
