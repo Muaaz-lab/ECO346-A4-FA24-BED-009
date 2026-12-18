@@ -28,9 +28,15 @@ from matplotlib.patches import Patch
 # --------------------------------------------------------------------------
 # 0. Paths, source URLs, constants
 # --------------------------------------------------------------------------
-ROOT = Path(__file__).resolve().parent.parent
+try:
+    ROOT = Path(__file__).resolve().parent.parent
+    OUT = Path(__file__).resolve().parent / "outputs"
+except NameError:
+    # Fallback for interactive environments like Google Colab
+    ROOT = Path.cwd()
+    OUT = ROOT / "outputs"
+
 FIG = ROOT / "figures"
-OUT = Path(__file__).resolve().parent / "outputs"
 FIG.mkdir(exist_ok=True)
 OUT.mkdir(exist_ok=True)
 
@@ -431,7 +437,7 @@ ax.text(nat + 0.9, 1.2, f"National average {nat:.1f}%", fontsize=8.2,
 
 # highlight the focus district (Hangu)
 fy = int(d5.index[d5["dist_code"] == focus_code][0])
-ax.annotate(f"Your focus district — {focus_name.title()}: {fr.wshare:.1f}%\n"
+ax.annotate(f"Your focus district — {focus_name.title()}: {fr.wshare:.1f}\n"
             f"95% CI {fr.ci_lo:.1f}–{fr.ci_hi:.1f}%, n = {int(fr.n_hh)} households",
             xy=(fr.ci_hi + 0.5, fy), xytext=(21, fy + 7.5), fontsize=8.6,
             color="#b2182b", fontweight="bold", va="center",
@@ -446,7 +452,7 @@ ax.annotate(f"Awaran: {aw.wshare:.1f}% on {int(aw.n_resp)} responding households
             arrowprops=dict(arrowstyle="->", color="#555555", lw=1.0,
                             connectionstyle="arc3,rad=0.25"))
 # note on precision in the empty right-hand space
-ax.text(44, 64, "Median 95% CI width://n" + f"{med_w:.1f} percentage points",
+ax.text(44, 64, "Median 95% CI width:\n" + f"{med_w:.1f} percentage points",
         fontsize=8.6, color="#555555", va="center",
         bbox=dict(boxstyle="round,pad=0.35", fc="#f7f7f7", ec="#dddddd"))
 
