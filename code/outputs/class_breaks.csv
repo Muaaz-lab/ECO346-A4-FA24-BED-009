@@ -1,0 +1,11 @@
+scheme,class,lower,upper,n_districts
+Quantile,1,0.6630,6.3666,26
+Quantile,2,6.3666,9.7187,25
+Quantile,3,9.7187,14.3260,25
+Quantile,4,14.3260,21.0573,25
+Quantile,5,21.0573,58.7846,25
+Fisher-Jenks,1,0.6630,7.4904,34
+Fisher-Jenks,2,7.4904,14.7978,44
+Fisher-Jenks,3,14.7978,23.0285,31
+Fisher-Jenks,4,23.0285,31.9718,12
+Fisher-Jenks,5,31.9718,58.7846,5
