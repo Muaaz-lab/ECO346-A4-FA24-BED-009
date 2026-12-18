@@ -462,7 +462,7 @@ ax.text(nat + 0.9, 1.2, f"National average {nat:.1f}%", fontsize=8.2,
 
 # highlight the focus district (Hangu)
 fy = int(d5.index[d5["dist_code"] == focus_code][0])
-ax.annotate(f"Your focus district — {focus_name.title()}: {fr.wshare:.1f}%\n"
+ax.annotate(f"Your focus district — {focus_name.title()}: {fr.wshare:.1f}\n"
             f"95% CI {fr.ci_lo:.1f}–{fr.ci_hi:.1f}%, n = {int(fr.n_hh)} households",
             xy=(fr.ci_hi + 0.5, fy), xytext=(21, fy + 7.5), fontsize=8.6,
             color="#b2182b", fontweight="bold", va="center",
