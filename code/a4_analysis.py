@@ -4,15 +4,21 @@ Data Visualization Techniques for Economists
 
 Reproducible pipeline: reads every file directly from the course repository
 (no local copies), computes district and provincial food-insecurity shares
-from PSLM 2019-20, and writes all figures to ../figures/ (SVG) and the
-derived tables to ./outputs/.
+from PSLM 2019-20, and writes all figures (SVG) to figures/ and the derived
+tables to outputs/.
 
-Run:  python code/a4_analysis.py
+Runs either as a script or inside a notebook cell (Jupyter / Google Colab):
+  - as a script:        python code/a4_analysis.py
+  - in a Colab cell:    paste this file into a cell and run it, or run
+                        !python code/a4_analysis.py  after cloning the repo
 Deps: pandas, numpy, geopandas, pyogrio, shapely, pyproj, mapclassify, matplotlib
+      (in Colab: !pip -q install geopandas mapclassify pyogrio)
 """
 from __future__ import annotations
 
 import os
+import tempfile
+import urllib.request
 from pathlib import Path
 
 import geopandas as gpd
@@ -28,11 +34,29 @@ from matplotlib.patches import Patch
 # --------------------------------------------------------------------------
 # 0. Paths, source URLs, constants
 # --------------------------------------------------------------------------
-ROOT = Path(__file__).resolve().parent.parent
+def _resolve_dirs():
+    """Work out where figures/ and outputs/ should live, both when this file
+    is run as a script (__file__ exists) and when it is pasted into a
+    notebook cell such as Google Colab (__file__ does not exist)."""
+    if "__file__" in globals():                      # running as a .py script
+        here = Path(__file__).resolve().parent       # .../code
+        return here, here.parent                     # code dir, repo root
+    if os.environ.get("A4_CODE_DIR"):                # explicit override
+        here = Path(os.environ["A4_CODE_DIR"]).resolve()
+        return here, here.parent
+    cwd = Path.cwd().resolve()                       # notebook / Colab
+    if cwd.name == "code":                           # notebook started inside code/
+        return cwd, cwd.parent
+    if (cwd / "code").is_dir():                      # notebook at the repo root
+        return cwd / "code", cwd
+    return cwd, cwd                                  # e.g. /content in Colab
+
+
+HERE, ROOT = _resolve_dirs()
 FIG = ROOT / "figures"
-OUT = Path(__file__).resolve().parent / "outputs"
-FIG.mkdir(exist_ok=True)
-OUT.mkdir(exist_ok=True)
+OUT = HERE / "outputs"
+FIG.mkdir(parents=True, exist_ok=True)
+OUT.mkdir(parents=True, exist_ok=True)
 
 BASE = "https://raw.githubusercontent.com/rafi-amiruddin/DVTE/main/data/"
 URL_HH = BASE + "pslm_hh_subset.csv"
@@ -59,6 +83,7 @@ PROV_COLORS = {"Khyber Pakhtunkhwa": "#1b9e77",
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
     "svg.fonttype": "none",          # keep text as text in SVG
+    "svg.hashsalt": "eco346-a4",     # stable element ids -> identical SVG on every run
     "axes.titlesize": 12.5,
     "figure.dpi": 110,
 })
@@ -66,7 +91,8 @@ PREVIEW_DIR = os.environ.get("A4_PREVIEW_DIR")  # optional PNG copies for review
 
 
 def save(fig, name: str):
-    fig.savefig(FIG / f"{name}.svg", format="svg", bbox_inches="tight")
+    fig.savefig(FIG / f"{name}.svg", format="svg", bbox_inches="tight",
+                metadata={"Date": None})
     if PREVIEW_DIR:
         Path(PREVIEW_DIR).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(PREVIEW_DIR) / f"{name}.png", dpi=130, bbox_inches="tight")
@@ -76,17 +102,30 @@ def save(fig, name: str):
 # --------------------------------------------------------------------------
 # 1. Read data directly from the course repository
 # --------------------------------------------------------------------------
+def read_geo(url):
+    """Read the GeoPackage straight from the repository URL. If the local
+    GDAL build cannot stream https URLs (some Colab images), fall back to
+    streaming the same URL to a temporary file inside this code path."""
+    try:
+        return gpd.read_file(url)
+    except Exception as exc:  # pragma: no cover - environment fallback
+        print(f"[info] direct URL read failed ({exc}); streaming to a temp file")
+        tmp = Path(tempfile.gettempdir()) / Path(url).name
+        urllib.request.urlretrieve(url, tmp)
+        return gpd.read_file(tmp)
+
+
 hh = pd.read_csv(URL_HH, low_memory=False)
 codes = pd.read_csv(URL_CODES)                      # 126 districts, in order
-gdf = gpd.read_file(URL_MAP).to_crs(AEA)            # 133 map units
+gdf = read_geo(URL_MAP).to_crs(AEA)                 # 133 map units
 
 codes["rank"] = np.arange(1, len(codes) + 1)        # k-th district in file order
 focus_code = int(codes.loc[codes["rank"] == FOCUS_K, "dist_code"].iloc[0])
 focus_name = codes.loc[codes["dist_code"] == focus_code, "pslm_name"].iloc[0]
 
 # Food insecurity: fies_raw >= 4; missing fies_raw excluded from every share
-hh["fi"] = np.where(hh["fies_raw"].isna(), np.nan, (hh["fies_raw"] >= 4).astype(float))
 resp = hh.dropna(subset=["fies_raw"]).copy()
+resp["fi"] = (resp["fies_raw"] >= 4).astype(float)
 
 
 def wshare(df):
@@ -98,11 +137,14 @@ def wshare(df):
 # 2. Q1 - district shares and the join
 # --------------------------------------------------------------------------
 dist = (hh.groupby("dist_code")
-          .agg(n_hh=("hhid", "size"), n_resp=("fies_raw", "count"),
-               n_insecure=("fi", "sum"))
+          .agg(n_hh=("hhid", "size"), n_resp=("fies_raw", "count"))
           .reset_index())
-dist["wshare"] = resp.groupby("dist_code").apply(
-    lambda d: wshare(d), include_groups=False).values
+dist = dist.merge(resp.groupby("dist_code").agg(n_insecure=("fi", "sum")),
+                  on="dist_code", how="left")
+w = (resp.groupby("dist_code")
+         .apply(lambda d: wshare(d))
+         .rename("wshare").reset_index())
+dist = dist.merge(w, on="dist_code", how="left")
 dist = codes.merge(dist, on="dist_code", how="left")
 assert len(dist) == 126 and dist["wshare"].notna().all()
 prov_map = dict(zip(gdf.loc[gdf["in_pslm"] == 1, "dist_code"].astype(int),
@@ -173,19 +215,12 @@ labels_fj = class_labels(fj5.bins, v.min())
 # 4. Q3 - province shares
 # --------------------------------------------------------------------------
 prov_names = {1: "Khyber Pakhtunkhwa", 2: "Punjab", 3: "Sindh", 4: "Balochistan"}
-resp["pslm_prov"] = resp["dist_code"].map(
-    dict(zip(gdf.loc[gdf["in_pslm"] == 1, "dist_code"].astype(int),
-             gdf.loc[gdf["in_pslm"] == 1, "pslm_prov"].astype(int))))
+resp = resp.assign(pslm_prov=resp["dist_code"].map(prov_map))
 prov = (resp.groupby("pslm_prov")
-        .apply(lambda d: pd.Series({"wshare": wshare(d), "n_resp": len(d)}),
-               include_groups=False)
+        .apply(lambda d: pd.Series({"wshare": wshare(d), "n_resp": len(d)}))
         .reset_index())
 prov["province"] = prov["pslm_prov"].map(prov_names)
-prov["n_hh"] = prov["pslm_prov"].map(
-    hh.assign(pslm_prov=hh["dist_code"].map(
-        dict(zip(gdf.loc[gdf["in_pslm"] == 1, "dist_code"].astype(int),
-                 gdf.loc[gdf["in_pslm"] == 1, "pslm_prov"].astype(int)))))
-      .groupby("pslm_prov").size())
+prov["n_hh"] = prov["pslm_prov"].map(hh["dist_code"].map(prov_map).value_counts())
 print("\nQ3  provincial weighted shares (%)")
 print(prov[["pslm_prov", "province", "wshare", "n_hh", "n_resp"]]
       .to_string(index=False, float_format=lambda x: f"{x:.2f}"))
@@ -194,10 +229,6 @@ print(prov[["pslm_prov", "province", "wshare", "n_hh", "n_resp"]]
 # 5. Design-based standard errors (strata: prov x urban/rural, cluster: psu)
 #    Used for Q4 reliability and the Q5 redesign.
 # --------------------------------------------------------------------------
-resp["pslm_prov"] = resp["dist_code"].map(
-    dict(zip(gdf.loc[gdf["in_pslm"] == 1, "dist_code"].astype(int),
-             gdf.loc[gdf["in_pslm"] == 1, "pslm_prov"].astype(int))))
-
 
 def svy_share_se(df, ycol="fi", wcol="hhweight"):
     """Weighted share (fraction) and linearised SE with psu clusters,
